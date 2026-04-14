@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <title>Super Mario — Платформер с зельями и боссами</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: "Segoe UI", "Courier New", monospace;
+        padding: 20px;
+      }
+
+      .game-modern {
+        max-width: 1100px;
+        width: 100%;
+        background: linear-gradient(145deg, #1a1a2e, #16213e);
+        border-radius: 32px;
+        box-shadow:
+          0 25px 45px rgba(0, 0, 0, 0.4),
+          inset 0 1px 1px rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+
+      .game-header {
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        padding: 14px 24px;
+        text-align: center;
+      }
+
+      .game-header h1 {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff, #e0e7ff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .game-header p {
+        margin: 5px 0 0;
+        font-size: 0.75rem;
+        opacity: 0.9;
+        color: #e2e8f0;
+      }
+
+      .stats-panel {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 20px;
+        background: rgba(15, 25, 45, 0.7);
+        backdrop-filter: blur(10px);
+        gap: 12px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .stat-item {
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 40px;
+        padding: 6px 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: bold;
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(255, 215, 0, 0.3);
+      }
+
+      .stat-label {
+        font-size: 0.75rem;
+        color: #94a3b8;
+        letter-spacing: 1px;
+      }
+
+      .stat-value {
+        font-size: 1.3rem;
+        font-weight: 800;
+        color: #facc15;
+        text-shadow: 0 0 5px #f59e0b;
+      }
+
+      .canvas-area {
+        padding: 16px;
+        background: #0a0f1a;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        background: linear-gradient(180deg, #1e3c72 0%, #2a5298 100%);
+        border-radius: 24px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        cursor: pointer;
+        margin: 0 auto;
+      }
+
+      .action-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        padding: 16px 20px 24px;
+        flex-wrap: wrap;
+      }
+
+      .game-btn {
+        background: linear-gradient(135deg, #2d3748, #1a202c);
+        border: none;
+        padding: 10px 24px;
+        border-radius: 60px;
+        font-weight: bold;
+        font-size: 0.9rem;
+        color: #facc15;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        border: 1px solid #facc1544;
+        font-family: monospace;
+      }
+
+      .game-btn:active {
+        transform: scale(0.95);
+      }
+
+      .modal-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(10, 20, 35, 0.95);
+        backdrop-filter: blur(12px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 100;
+        border-radius: 24px;
+      }
+
+      .modal-card {
+        background: linear-gradient(145deg, #1e293b, #0f172a);
+        border-radius: 32px;
+        padding: 28px;
+        max-width: 400px;
+        text-align: center;
+        border: 1px solid #facc1566;
+        color: white;
+        box-shadow: 0 20px 35px rgba(0, 0, 0, 0.5);
+      }
+
+      .modal-card h2 {
+        color: #facc15;
+        margin-top: 0;
+      }
+      .modal-card ul {
+        text-align: left;
+        font-size: 0.85rem;
+        line-height: 1.5;
+      }
+      .hidden {
+        display: none;
+      }
+
+      .effect-tag {
+        position: absolute;
+        bottom: 70px;
+        left: 30px;
+        background: #000000aa;
+        backdrop-filter: blur(8px);
+        padding: 6px 14px;
+        border-radius: 40px;
+        font-size: 0.7rem;
+        font-weight: bold;
+        color: #fbbf24;
+        font-family: monospace;
+        pointer-events: none;
+        z-index: 15;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="modernMario"
+      style="position: relative; width: 100%; max-width: 1100px; margin: 0 auto"
+    >
+      <div class="game-modern">
+        <div class="game-header">
+          <h1>⭐ MARIO: АЛХИМИЯ ЗЕЛИЙ ⭐</h1>
+          <p>← → движение | ПРОБЕЛ прыжок | собери улучшения и победи босса!</p>
+        </div>
+        <div class="stats-panel">
+          <div class="stat-item">
+            <span class="stat-label">❤️ ЗДОРОВЬЕ</span
+            ><span id="hpStat" class="stat-value">3</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">🌟 УРОВЕНЬ</span
+            ><span id="lvlStat" class="stat-value">1</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">🧪 ЭФФЕКТ</span
+            ><span id="buffStat" class="stat-value">—</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">⚔️ ОРУЖИЕ</span
+            ><span id="weaponStat" class="stat-value">Нет</span>
+          </div>
+        </div>
+        <div class="canvas-area">
+          <canvas
+            id="gameCanvas"
+            width="1000"
+            height="450"
+            style="width: 100%; height: auto; aspect-ratio: 1000/450"
+          ></canvas>
+        </div>
+        <div class="action-buttons">
+          <button class="game-btn" id="resetGameBtn">🔄 НОВАЯ ИГРА</button>
+          <button class="game-btn" id="jumpMobileBtn">🇦 ПРЫЖОК</button>
+        </div>
+        <div id="effectToast" class="effect-tag"></div>
+      </div>
+
+      <div id="startModal" class="modal-screen">
+        <div class="modal-card">
+          <h2>🍄 ПРИКЛЮЧЕНИЕ НАЧИНАЕТСЯ</h2>
+          <ul>
+            <li>
+              🧪 Зелья: 🟠 Рост / 🔵 Двойной прыжок / 🟢 Уменьшение / 🛡️
+              Неуязвимость
+            </li>
+            <li>📦 Ящики с оружием — только с ним можно победить БОССА!</li>
+            <li>👾 Враги: Гумба, Летун. Прыгай на них сверху!</li>
+            <li>🤴🏻 Босс Баузер — 3 жизни. Прыгай на него с оружием!</li>
+            <li>🏆 3 уровня. Управление: ← → , ПРОБЕЛ прыжок.</li>
+          </ul>
+          <button
+            id="startGameBtn"
+            class="game-btn"
+            style="margin-top: 15px; background: #facc15; color: #0f172a"
+          >
+            🚀 СТАРТОВАТЬ
+          </button>
+        </div>
+      </div>
+
+      <div id="winModal" class="modal-screen hidden">
+        <div class="modal-card">
+          <h2>🎉 ПОБЕДА! 🎉</h2>
+          <p>Ты спас королевство! Марио — легенда!</p>
+          <button id="winReset" class="game-btn">✨ ИГРАТЬ СНОВА ✨</button>
+        </div>
+      </div>
+
+      <div id="loseModal" class="modal-screen hidden">
+        <div class="modal-card">
+          <h2>💀 ПОРАЖЕНИЕ 💀</h2>
+          <p>Марио пал... Попробуй ещё раз!</p>
+          <button id="loseReset" class="game-btn">🔄 ВОЗРОДИТЬ</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        // CANVAS
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = 1000;
+        canvas.height = 450;
+
+        // DOM элементы
+        const hpSpan = document.getElementById("hpStat");
+        const lvlSpan = document.getElementById("lvlStat");
+        const buffSpan = document.getElementById("buffStat");
+        const weaponSpan = document.getElementById("weaponStat");
+        const toastDiv = document.getElementById("effectToast");
+
+        // Константы
+        const GROUND_Y = 400;
+        const GRAVITY = 1400;
+        const JUMP_POWER = -470;
+        const WALK_SPEED = 380;
+        const MAX_SPEED = 450;
+
+        // Игровое состояние
+        let gameActive = true;
+        let currentLevel = 1;
+        let levelComplete = false;
+        let cameraX = 0;
+        let levelWidth = 3800;
+
+        // Платформы
+        let platforms = [];
+
+        // Марио
+        let mario = {
+          x: 200,
+          y: 0,
+          width: 34,
+          height: 34,
+          vx: 0,
+          vy: 0,
+          facingRight: true,
+          grounded: false,
+          hp: 3,
+          invincibleTimer: 0,
+          sizeScale: 1.0,
+          doubleJumpEnabled: false,
+          doubleJumpUsed: false,
+          hasWeapon: false,
+          weaponType: null,
+          sizeEnd: 0,
+          doubleJumpEnd: 0,
+        };
+
+        // Объекты мира
+        let enemies = [];
+        let potions = [];
+        let weaponBoxes = [];
+        let boss = null;
+
+        // Управление
+        let leftPressed = false;
+        let rightPressed = false;
+
+        // Таймеры
+        let toastTimeout = null;
+        let lastTime = 0;
+        let animFrame = null;
+
+        function showToast(msg, duration = 1700) {
+          if (toastTimeout) clearTimeout(toastTimeout);
+          toastDiv.innerText = msg;
+          toastTimeout = setTimeout(() => (toastDiv.innerText = ""), duration);
+        }
+
+        function updateUI() {
+          hpSpan.innerText = mario.hp;
+          lvlSpan.innerText = currentLevel;
+
+          if (mario.doubleJumpEnabled && mario.doubleJumpEnd > Date.now())
+            buffSpan.innerText = "🦘 Двойной прыжок";
+          else if (mario.invincibleTimer > 0)
+            buffSpan.innerText = "🛡️ Неуязвимость";
+          else if (mario.sizeScale > 1.05) buffSpan.innerText = "🍄 Гигант";
+          else if (mario.sizeScale < 0.95) buffSpan.innerText = "🌀 Мини";
+          else buffSpan.innerText = "✨ Обычный";
+
+          if (mario.hasWeapon)
+            weaponSpan.innerText =
+              mario.weaponType === "fireflower"
+                ? "🔥 Огненный цветок"
+                : "⭐ Суперзвезда";
+          else weaponSpan.innerText = "❌ Нет оружия";
+        }
+
+        // Построение уровня
+        function buildLevel() {
+          platforms = [];
+          // Основная земля
+          platforms.push({ x: 0, y: GROUND_Y, w: levelWidth, h: 25 });
+
+          // Дополнительные платформы
+          for (let i = 0; i < 15; i++) {
+            let px = 180 + i * 260;
+            platforms.push({ x: px, y: GROUND_Y - 55, w: 75, h: 20 });
+          }
+
+          // Платформа перед боссом
+          platforms.push({
+            x: levelWidth - 280,
+            y: GROUND_Y - 80,
+            w: 100,
+            h: 20,
+          });
+
+          enemies = [];
+          potions = [];
+          weaponBoxes = [];
+
+          // Враги
+          for (let i = 0; i < 14; i++) {
+            let xPos = 350 + i * 250;
+            let type = Math.random() < 0.7 ? "goomba" : "fly";
+            let yOff = type === "fly" ? -28 : 0;
+            enemies.push({
+              x: xPos,
+              y: GROUND_Y - 35 + yOff,
+              width: 32,
+              height: 32,
+              type: type,
+              active: true,
+            });
+          }
+
+          // Зелья
+          const pTypes = ["growth", "doublejump", "shrink", "invincible"];
+          for (let i = 0; i < 8; i++) {
+            let rx = 250 + Math.random() * (levelWidth - 500);
+            let rtype = pTypes[Math.floor(Math.random() * pTypes.length)];
+            potions.push({
+              x: rx,
+              y: GROUND_Y - 38,
+              width: 22,
+              height: 22,
+              type: rtype,
+            });
+          }
+
+          // Ящики с оружием
+          for (let i = 0; i < 3; i++) {
+            let rx = 600 + i * 900;
+            let wp = Math.random() < 0.6 ? "fireflower" : "star";
+            weaponBoxes.push({
+              x: rx,
+              y: GROUND_Y - 52,
+              width: 34,
+              height: 36,
+              weapon: wp,
+              active: true,
+            });
+          }
+
+          // Босс
+          boss = {
+            x: levelWidth - 350,
+            y: GROUND_Y - 110, // стоит на высокой платформе
+            width: 56,
+            height: 64,
+            hp: 3,
+            maxHp: 3,
+          };
+          levelComplete = false;
+        }
+
+        function applyPotion(type) {
+          let now = Date.now();
+          switch (type) {
+            case "growth":
+              mario.sizeScale = 1.28;
+              mario.sizeEnd = now + 10000;
+              showToast("🍄 РОСТ! Сила увеличилась", 1200);
+              break;
+            case "shrink":
+              mario.sizeScale = 0.72;
+              mario.sizeEnd = now + 10000;
+              showToast("🌀 УМЕНЬШЕНИЕ! Ловкость+", 1200);
+              break;
+            case "doublejump":
+              mario.doubleJumpEnabled = true;
+              mario.doubleJumpEnd = now + 12000;
+              mario.doubleJumpUsed = false;
+              showToast("🦘 ДВОЙНОЙ ПРЫЖОК активен", 1300);
+              break;
+            case "invincible":
+              mario.invincibleTimer = 10.0;
+              showToast("✨ НЕУЯЗВИМОСТЬ 10 сек!", 1500);
+              break;
+          }
+          updateUI();
+        }
+
+        function updateTimers(deltaSec) {
+          if (mario.invincibleTimer > 0) {
+            mario.invincibleTimer -= deltaSec;
+            if (mario.invincibleTimer < 0) mario.invincibleTimer = 0;
+          }
+          if (mario.sizeEnd && Date.now() > mario.sizeEnd) {
+            mario.sizeScale = 1.0;
+            mario.sizeEnd = 0;
+            showToast("Размер вернулся в норму", 1000);
+          }
+          if (mario.doubleJumpEnd && Date.now() > mario.doubleJumpEnd) {
+            mario.doubleJumpEnabled = false;
+            showToast("Двойной прыжок закончился", 1000);
+          }
+        }
+
+        // ОБНОВЛЕННАЯ ФИЗИКА С НОРМАЛЬНЫМ ДВИЖЕНИЕМ
+        function handleInput() {
+          if (!gameActive || levelComplete) return;
+
+          if (leftPressed) {
+            mario.vx = -WALK_SPEED;
+            mario.facingRight = false;
+          } else if (rightPressed) {
+            mario.vx = WALK_SPEED;
+            mario.facingRight = true;
+          } else {
+            // Торможение
+            mario.vx *= 0.88;
+            if (Math.abs(mario.vx) < 5) mario.vx = 0;
+          }
+        }
+
+        function updateMarioPhysics(dt) {
+          if (!gameActive) return;
+          let dtClamp = Math.min(dt, 0.033);
+
+          // Горизонтальное движение с ограничением скорости
+          mario.vx = Math.min(Math.max(mario.vx, -MAX_SPEED), MAX_SPEED);
+          mario.x += mario.vx * dtClamp;
+
+          // Вертикальная физика
+          mario.vy += GRAVITY * dtClamp;
+          mario.y += mario.vy * dtClamp;
+
+          let scaledW = mario.width * mario.sizeScale;
+          let scaledH = mario.height * mario.sizeScale;
+          mario.grounded = false;
+
+          // Коллизии с платформами
+          for (let plat of platforms) {
+            if (
+              mario.y + scaledH > plat.y &&
+              mario.y < plat.y + plat.h &&
+              mario.x + scaledW > plat.x &&
+              mario.x < plat.x + plat.w
+            ) {
+              // Приземление сверху
+              if (
+                mario.vy >= 0 &&
+                mario.y + scaledH - mario.vy * dtClamp <= plat.y + 15
+              ) {
+                mario.y = plat.y - scaledH;
+                mario.vy = 0;
+                mario.grounded = true;
+                mario.doubleJumpUsed = false;
+              }
+              // Удар головой снизу
+              else if (mario.vy < 0 && mario.y > plat.y) {
+                mario.y = plat.y + plat.h;
+                mario.vy = 0;
+              }
+            }
+          }
+
+          // Проверка падения в пропасть
+          if (mario.y + scaledH > GROUND_Y + 60) {
+            gameOver();
+            return;
+          }
+
+          // Границы уровня
+          if (mario.x < 20) mario.x = 20;
+          if (mario.x + scaledW > levelWidth) mario.x = levelWidth - scaledW;
+
+          // Обновление камеры (следим за Марио)
+          let targetCam = mario.x + scaledW / 2 - canvas.width / 2;
+          targetCam = Math.min(
+            Math.max(targetCam, 0),
+            levelWidth - canvas.width,
+          );
+          cameraX = targetCam;
+        }
+
+        function performJump() {
+          if (!gameActive || levelComplete) return;
+
+          if (mario.grounded) {
+            mario.vy = JUMP_POWER;
+            mario.grounded = false;
+          } else if (mario.doubleJumpEnabled && !mario.doubleJumpUsed) {
+            mario.vy = JUMP_POWER * 0.85;
+            mario.doubleJumpUsed = true;
+            showToast("✨ Двойной прыжок!", 600);
+          }
+        }
+
+        // Обработка врагов
+        function handleEnemies() {
+          let marioLeft = mario.x;
+          let marioRight = mario.x + mario.width * mario.sizeScale;
+          let marioTop = mario.y;
+          let marioBottom = mario.y + mario.height * mario.sizeScale;
+
+          for (let i = 0; i < enemies.length; i++) {
+            let e = enemies[i];
+            if (!e.active) continue;
+
+            let worldLeft = e.x;
+            let worldRight = e.x + e.width;
+            let eTop = e.y;
+            let eBottom = e.y + e.height;
+
+            if (
+              marioRight > worldLeft &&
+              marioLeft < worldRight &&
+              marioBottom > eTop &&
+              marioTop < eBottom
+            ) {
+              // Прыжок на врага
+              if (mario.vy > 0 && marioBottom - mario.vy * 0.1 <= eTop + 15) {
+                e.active = false;
+                mario.vy = -350;
+                showToast("💥 Враг повержен!", 400);
+              } else if (mario.invincibleTimer <= 0) {
+                mario.hp--;
+                updateUI();
+                mario.invincibleTimer = 1.2;
+                showToast("💔 Потеря здоровья!", 800);
+                if (mario.hp <= 0) gameOver();
+                break;
+              }
+            }
+          }
+          enemies = enemies.filter((e) => e.active);
+        }
+
+        function handleBoss() {
+          if (!boss || boss.hp <= 0 || !gameActive || levelComplete) return;
+
+          let marioLeft = mario.x;
+          let marioRight = mario.x + mario.width * mario.sizeScale;
+          let marioTop = mario.y;
+          let marioBottom = mario.y + mario.height * mario.sizeScale;
+
+          let bLeft = boss.x;
+          let bRight = boss.x + boss.width;
+          let bTop = boss.y;
+          let bBottom = boss.y + boss.height;
+
+          if (
+            marioRight > bLeft &&
+            marioLeft < bRight &&
+            marioBottom > bTop &&
+            marioTop < bBottom
+          ) {
+            // Атака босса с оружием
+            if (
+              mario.vy > 0 &&
+              marioBottom - mario.vy * 0.1 <= bTop + 20 &&
+              mario.hasWeapon
+            ) {
+              boss.hp--;
+              showToast(`🔥 Удар оружием! У босса ${boss.hp} ❤️`, 1000);
+              mario.vy = -400;
+
+              if (boss.hp <= 0) {
+                levelComplete = true;
+                if (currentLevel === 3) winGame();
+                else nextLevel();
+              }
+            } else if (mario.invincibleTimer <= 0) {
+              mario.hp--;
+              updateUI();
+              mario.invincibleTimer = 1.2;
+              showToast("👾 Босс контратакует!", 800);
+              if (mario.hp <= 0) gameOver();
+            }
+          }
+        }
+
+        function collectItems() {
+          let mRect = {
+            x: mario.x,
+            y: mario.y,
+            w: mario.width * mario.sizeScale,
+            h: mario.height * mario.sizeScale,
+          };
+
+          // Сбор зелий
+          for (let i = 0; i < potions.length; i++) {
+            let p = potions[i];
+            if (
+              mRect.x + mRect.w > p.x &&
+              mRect.x < p.x + p.width &&
+              mRect.y + mRect.h > p.y &&
+              mRect.y < p.y + p.height
+            ) {
+              applyPotion(p.type);
+              potions.splice(i, 1);
+              i--;
+            }
+          }
+
+          // Сбор ящиков с оружием
+          for (let i = 0; i < weaponBoxes.length; i++) {
+            let box = weaponBoxes[i];
+            if (!box.active) continue;
+
+            if (
+              mRect.x + mRect.w > box.x &&
+              mRect.x < box.x + box.width &&
+              mRect.y + mRect.h > box.y &&
+              mRect.y < box.y + box.height
+            ) {
+              mario.hasWeapon = true;
+              mario.weaponType = box.weapon;
+              updateUI();
+              showToast(
+                `⚔️ Найдено оружие: ${box.weapon === "fireflower" ? "Огненный цветок" : "Суперзвезда"}!`,
+                2000,
+              );
+              box.active = false;
+            }
+          }
+        }
+
+        function nextLevel() {
+          currentLevel++;
+          if (currentLevel > 3) {
+            winGame();
+            return;
+          }
+
+          // Восстановление после уровня
+          mario.hp = Math.min(mario.hp + 1, 5);
+          mario.x = 200;
+          mario.y = GROUND_Y - mario.height;
+          mario.vy = 0;
+          mario.vx = 0;
+          mario.invincibleTimer = 1.5;
+          cameraX = 0;
+          levelWidth = 3800;
+
+          buildLevel();
+          updateUI();
+          showToast(`⭐ УРОВЕНЬ ${currentLevel} ⭐`, 1500);
+        }
+
+        // Отрисовка
+        function draw() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          // Небо
+          let grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+          grad.addColorStop(0, "#0f2b3d");
+          grad.addColorStop(1, "#2a6f8f");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Облака
+          ctx.fillStyle = "#d9e6f5";
+          for (let i = 0; i < 6; i++) {
+            ctx.fillRect(80 + i * 180, 40, 60, 30);
+            ctx.fillRect(110 + i * 180, 25, 40, 25);
+          }
+
+          // Платформы
+          for (let plat of platforms) {
+            let drawX = plat.x - cameraX;
+            if (drawX + plat.w > 0 && drawX < canvas.width) {
+              ctx.fillStyle = "#7c5e3a";
+              ctx.fillRect(drawX, plat.y, plat.w, plat.h);
+              ctx.fillStyle = "#9c7a48";
+              ctx.fillRect(drawX, plat.y - 4, plat.w, 6);
+            }
+          }
+
+          // Враги
+          enemies.forEach((e) => {
+            let xr = e.x - cameraX;
+            if (xr + e.width > 0 && xr < canvas.width) {
+              ctx.fillStyle = e.type === "goomba" ? "#6d4c3c" : "#5a3a2a";
+              ctx.beginPath();
+              ctx.ellipse(xr + 16, e.y + 16, 14, 12, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "white";
+              ctx.fillRect(xr + 6, e.y + 8, 6, 6);
+              ctx.fillRect(xr + 20, e.y + 8, 6, 6);
+              ctx.fillStyle = "black";
+              ctx.fillRect(xr + 7, e.y + 9, 4, 4);
+              ctx.fillRect(xr + 21, e.y + 9, 4, 4);
+              ctx.fillStyle = "#b97f44";
+              ctx.fillRect(xr + 11, e.y + 22, 10, 6);
+            }
+          });
+
+          // Зелья
+          potions.forEach((p) => {
+            let xr = p.x - cameraX;
+            if (xr + 18 > 0 && xr < canvas.width) {
+              let color =
+                p.type === "growth"
+                  ? "#f97316"
+                  : p.type === "doublejump"
+                    ? "#3b82f6"
+                    : p.type === "shrink"
+                      ? "#10b981"
+                      : "#eab308";
+              ctx.fillStyle = color;
+              ctx.fillRect(xr, p.y, 20, 20);
+              ctx.fillStyle = "white";
+              ctx.font = "bold 14px monospace";
+              let icon =
+                p.type === "growth"
+                  ? "🟠"
+                  : p.type === "doublejump"
+                    ? "🔷"
+                    : p.type === "shrink"
+                      ? "🟢"
+                      : "🛡️";
+              ctx.fillText(icon, xr + 3, p.y + 16);
+            }
+          });
+
+          // Ящики с оружием
+          weaponBoxes
+            .filter((b) => b.active)
+            .forEach((b) => {
+              let xr = b.x - cameraX;
+              if (xr + 34 > 0 && xr < canvas.width) {
+                ctx.fillStyle = "#d97706";
+                ctx.fillRect(xr, b.y, 34, 36);
+                ctx.fillStyle = "#facc15";
+                ctx.fillRect(xr + 7, b.y + 9, 20, 20);
+                ctx.fillStyle = "#000";
+                ctx.font = "bold 18px monospace";
+                ctx.fillText("?", xr + 13, b.y + 28);
+              }
+            });
+
+          // Босс
+          if (boss && boss.hp > 0) {
+            let xb = boss.x - cameraX;
+            if (xb + boss.width > 0 && xb < canvas.width) {
+              ctx.fillStyle = "#a1221a";
+              ctx.fillRect(xb, boss.y, boss.width, boss.height);
+              ctx.fillStyle = "#facc15";
+              ctx.fillRect(xb + 14, boss.y - 12, 28, 12);
+              ctx.fillStyle = "#fff";
+              ctx.font = "bold 14px monospace";
+              ctx.fillText(`💀 ${boss.hp}`, xb + 18, boss.y + 32);
+              ctx.fillStyle = "#000";
+              ctx.fillRect(xb + 10, boss.y + 22, 8, 8);
+              ctx.fillRect(xb + 38, boss.y + 22, 8, 8);
+            }
+          }
+
+          // Марио
+          let drawX = mario.x - cameraX;
+          let ww = mario.width * mario.sizeScale;
+          let hh = mario.height * mario.sizeScale;
+
+          ctx.fillStyle = "#e11d48";
+          ctx.fillRect(drawX, mario.y, ww, hh);
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(drawX + 6, mario.y - 10, 20, 14);
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(drawX + 8, mario.y + 8, 7, 7);
+          ctx.fillRect(drawX + ww - 15, mario.y + 8, 7, 7);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(drawX + 9, mario.y + 9, 5, 5);
+          ctx.fillRect(drawX + ww - 14, mario.y + 9, 5, 5);
+
+          // Мигание при неуязвимости
+          if (
+            mario.invincibleTimer > 0 &&
+            Math.floor(Date.now() / 100) % 2 === 0
+          ) {
+            ctx.globalAlpha = 0.5;
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(drawX, mario.y, ww, hh);
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        // Главный игровой цикл
+        function gameLoop(nowMs) {
+          if (!gameActive) {
+            animFrame = requestAnimationFrame(gameLoop);
+            return;
+          }
+
+          let delta = Math.min(0.033, (nowMs - lastTime) / 1000);
+          if (delta <= 0.005) {
+            lastTime = nowMs;
+            animFrame = requestAnimationFrame(gameLoop);
+            return;
+          }
+          lastTime = nowMs;
+
+          handleInput();
+          updateTimers(delta);
+          updateMarioPhysics(delta);
+          handleEnemies();
+          handleBoss();
+          collectItems();
+          draw();
+
+          animFrame = requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+          gameActive = false;
+          document.getElementById("loseModal").classList.remove("hidden");
+          if (animFrame) cancelAnimationFrame(animFrame);
+        }
+
+        function winGame() {
+          gameActive = false;
+          document.getElementById("winModal").classList.remove("hidden");
+          if (animFrame) cancelAnimationFrame(animFrame);
+        }
+
+        function resetGame() {
+          gameActive = true;
+          currentLevel = 1;
+          levelComplete = false;
+
+          mario = {
+            x: 200,
+            y: 0,
+            width: 34,
+            height: 34,
+            vx: 0,
+            vy: 0,
+            facingRight: true,
+            grounded: false,
+            hp: 3,
+            invincibleTimer: 0,
+            sizeScale: 1.0,
+            doubleJumpEnabled: false,
+            doubleJumpUsed: false,
+            hasWeapon: false,
+            weaponType: null,
+            sizeEnd: 0,
+            doubleJumpEnd: 0,
+          };
+          mario.y = GROUND_Y - mario.height;
+
+          cameraX = 0;
+          levelWidth = 3800;
+          leftPressed = false;
+          rightPressed = false;
+
+          buildLevel();
+          updateUI();
+
+          document.getElementById("startModal").classList.add("hidden");
+          document.getElementById("winModal").classList.add("hidden");
+          document.getElementById("loseModal").classList.add("hidden");
+
+          if (animFrame) cancelAnimationFrame(animFrame);
+          lastTime = 0;
+          animFrame = requestAnimationFrame(gameLoop);
+        }
+
+        // Обработчики событий
+        window.addEventListener("keydown", (e) => {
+          if (e.code === "ArrowLeft") {
+            leftPressed = true;
+            e.preventDefault();
+          } else if (e.code === "ArrowRight") {
+            rightPressed = true;
+            e.preventDefault();
+          } else if (e.code === "Space") {
+            performJump();
+            e.preventDefault();
+          }
+        });
+
+        window.addEventListener("keyup", (e) => {
+          if (e.code === "ArrowLeft") leftPressed = false;
+          if (e.code === "ArrowRight") rightPressed = false;
+        });
+
+        document
+          .getElementById("jumpMobileBtn")
+          .addEventListener("click", () => performJump());
+        document
+          .getElementById("resetGameBtn")
+          .addEventListener("click", () => resetGame());
+        document
+          .getElementById("startGameBtn")
+          .addEventListener("click", () => resetGame());
+        document
+          .getElementById("winReset")
+          .addEventListener("click", () => resetGame());
+        document
+          .getElementById("loseReset")
+          .addEventListener("click", () => resetGame());
+
+        // Инициализация
+        buildLevel();
+        mario.y = GROUND_Y - mario.height;
+        updateUI();
+        document.getElementById("startModal").classList.remove("hidden");
+        gameActive = false;
+        document.getElementById("startGameBtn").onclick = () => resetGame();
+      })();
+    </script>
+  </body>
+</html>
